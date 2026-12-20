@@ -20,7 +20,7 @@ for (const route of ['/', '/setup', '/customers', '/campaigns', '/settings']) {
   const res = await get(route);
   assert.equal(res.status, 200, route);
   const page = await res.text();
-  assert(page.includes('MailDesk'), route);
+  assert(page.includes('<title>邮件工作台</title>') && page.includes('class="sidebar"'), route);
   if (route === '/campaigns') {
     assert(page.includes('manual-template'));
     assert(page.includes('询价确认'));
