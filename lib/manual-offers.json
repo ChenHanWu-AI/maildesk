@@ -1,0 +1,27 @@
+{
+  "en": {
+    "name": "英文 · 业务联系",
+    "subject": "A question for {{company}}",
+    "html": "<div lang=\"en\" style=\"max-width:580px;margin:auto;color:#183149;font:16px/1.65 Arial,sans-serif;padding:20px;border-top:4px solid #107563\"><p>Hello {{name}},</p><p>Could you let me know who handles supplier enquiries at {{company}}?</p><p>{{signature}}</p><small>Reply “unsubscribe” to stop future emails.</small></div>"
+  },
+  "de": {
+    "name": "德语 · 业务联系",
+    "subject": "Anfrage an {{company}}",
+    "html": "<div lang=\"de\" style=\"max-width:580px;margin:auto;color:#183149;font:16px/1.65 Arial,sans-serif;padding:20px;border-top:4px solid #107563\"><p>Guten Tag,</p><p>wer ist bei {{company}} für Lieferantenanfragen zuständig?</p><p>{{signature}}</p><small>Reply “unsubscribe” to stop future emails.</small></div>"
+  },
+  "nl": {
+    "name": "荷兰语 · 业务联系",
+    "subject": "Vraag aan {{company}}",
+    "html": "<div lang=\"nl\" style=\"max-width:580px;margin:auto;color:#183149;font:16px/1.65 Arial,sans-serif;padding:20px;border-top:4px solid #107563\"><p>Goedendag,</p><p>Wie behandelt leveranciersvragen bij {{company}}?</p><p>{{signature}}</p><small>Reply “unsubscribe” to stop future emails.</small></div>"
+  },
+  "nb": {
+    "name": "挪威语 · 业务联系",
+    "subject": "Spørsmål til {{company}}",
+    "html": "<div lang=\"nb\" style=\"max-width:580px;margin:auto;color:#183149;font:16px/1.65 Arial,sans-serif;padding:20px;border-top:4px solid #107563\"><p>Hei,</p><p>Hvem behandler leverandørhenvendelser hos {{company}}?</p><p>{{signature}}</p><small>Reply “unsubscribe” to stop future emails.</small></div>"
+  },
+  "blank": {
+    "name": "空白模板",
+    "subject": "",
+    "html": ""
+  }
+}

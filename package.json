@@ -1,0 +1,40 @@
+{
+  "name": "maildesk-community",
+  "version": "0.1.0-beta.1",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -H 127.0.0.1",
+    "build": "next build",
+    "start": "next start -H 127.0.0.1",
+    "test": "node --test --experimental-strip-types tests/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "prisma generate",
+    "db:deploy": "prisma migrate deploy",
+    "worker": "node --env-file-if-exists=.env --experimental-strip-types workers/send-worker.mjs"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.2.1",
+    "imapflow": "^2.12.2",
+    "mailparser": "^3.15.1",
+    "next": "^15.1.6",
+    "nodemailer": "^10.6.2",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "xlsx": "^0.18.5",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/mailparser": "^3.9.0",
+    "@types/node": "^22.10.7",
+    "@types/nodemailer": "^8.0.2",
+    "@types/react": "^19.0.7",
+    "@types/react-dom": "^19.0.3",
+    "playwright-core": "^1.65.1",
+    "prisma": "^6.2.1",
+    "typescript": "^5.7.3"
+  },
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24.0"
+  }
+}

@@ -1,0 +1,27 @@
+name: Community checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/check-release.mjs
+      - run: node scripts/init.mjs
+      - run: docker compose --profile unsubscribe config --quiet
+      - run: docker compose build migrate
+      - run: docker compose up -d --wait --wait-timeout 180
+      - run: docker compose exec -T web node -e "fetch('http://127.0.0.1:3000/api/health').then(async r=>{if(!r.ok || !(await r.json()).ok) process.exit(1)})"
+      - run: |
+          npm install --global pnpm@11.25.0
+          pnpm install --ignore-scripts --frozen-lockfile
+          pnpm db:generate
+          pnpm test
+          pnpm typecheck
+      - if: always()
+        run: docker compose down

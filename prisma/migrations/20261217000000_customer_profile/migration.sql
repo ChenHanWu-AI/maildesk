@@ -1,0 +1,1 @@
+ALTER TABLE "Customer" ADD COLUMN "website" TEXT, ADD COLUMN "profile" TEXT, ADD COLUMN "needs" TEXT, ADD COLUMN "grade" TEXT, ADD COLUMN "checkedAt" TIMESTAMP(3);

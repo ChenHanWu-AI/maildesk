@@ -1,0 +1,295 @@
+// 外贸客户邮件系统 · 数据模型 v0.4（第 1 轮评审后修订）
+//
+// 核心变化：
+// 1. 新增 Thread（会话）：状态 2/3/4 挂在会话上，不再挂在客户上
+// 2. Customer.stage 改为派生值（聚合所有会话），只用于看板展示
+// 3. 群发前原子认领：status 增加 sending + attempts + lockedAt
+// 4. stage=3 有 aiDeadlineAt + sweeper 兜底，不会卡死
+// 5. 退订用签名 token，不进 URL 明文
+// 6. 单人使用：去掉 ownerId / 角色 / 认领
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 单用户系统，保留表是为了以后加人不用改代码结构
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  name         String?
+  createdAt    DateTime @default(now())
+}
+
+// 客户 = 一个邮箱地址。stage 是派生值，禁止直接写
+// 派生规则见 lib/stage.ts：有会话 stage=4 → 4；否则有 3 → 3；否则有 2 → 2；否则 1；成交/关闭优先
+model Customer {
+  website String?
+  profile String?
+  needs String?
+  grade String?
+  checkedAt DateTime?
+  id           Int       @id @default(autoincrement())
+  email        String    @unique @db.VarChar(320)
+  name         String?
+  salutation   String? // Mr. / Ms. / 尊敬的
+  title        String? // Purchasing Manager 等职位
+  address      String?
+  country      String? // 解析结果
+  countryRaw   String? // 地址原文中的国家片段，便于人工纠正
+  company      String?
+  source       String? // 来源批次名（人可读）
+  importBatchId Int?
+  tags         String[]  @default([])
+  stage        Int       @default(1) // 1 空白 / 2 等回复 / 3 待处理 / 4 待人工 / 5 成交 / 6 关闭（派生）
+  closeReason  String? // unsubscribe | hard_bounce | send_failed | no_interest
+  note         String?
+  lastSentAt   DateTime?
+  lastReplyAt  DateTime?
+  lastActivityAt DateTime @default(now()) // 最近一条消息时间，用于会话列表排序
+  deletedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  importBatch ImportBatch? @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
+  threads     Thread[]
+  messages    Message[]
+  recipients  CampaignRecipient[]
+  stageLogs   StageHistory[]
+
+  @@index([stage])
+  @@index([importBatchId])
+  @@index([deletedAt])
+}
+
+// 会话 = 一个邮件线程。状态流转的实际载体
+model Thread {
+  id            Int       @id @default(autoincrement())
+  customerId    Int
+  subject       String?
+  threadKey     String // 归一化主题（去 Re:/Fwd:）或根 Message-ID，用于归并
+  stage         Int       @default(2) // 2 等回复 / 3 待处理 / 4 待人工
+  aiEnabled     Boolean   @default(true) // 人工接管后 false，回复完恢复
+  waitingOn     String? // customer | us | none（在等谁）
+  handler       String? // ai | human（谁处理）
+  aiNote        String? // AI 未命中的客户问题摘要
+  aiDeadlineAt  DateTime? // 进入 3 时写 now()+AI_BUDGET，sweeper 超时转 4
+  aiAttempts    Int       @default(0)
+  unread        Int       @default(0)
+  lastInboundAt DateTime?
+  lastOutboundAt DateTime?
+  closedAt      DateTime? // 随客户成交/关闭时一并关闭；派生状态只看未关闭会话
+  reopened      Boolean   @default(false) // 已成交/已关闭客户来信后重新打开
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  customer Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  messages Message[]
+
+  @@unique([customerId])
+  @@index([stage])
+  @@index([aiDeadlineAt])
+  @@index([customerId, updatedAt])
+}
+
+model ImportBatch {
+  id         Int      @id @default(autoincrement())
+  filename   String?
+  total      Int      @default(0)
+  success    Int      @default(0)
+  duplicate  Int      @default(0)
+  invalid    Int      @default(0)
+  suppressed Int      @default(0)
+  mapping    Json?
+  errorFile  String?
+  createdAt  DateTime @default(now())
+
+  customers Customer[]
+}
+
+model Campaign {
+  id              Int       @id @default(autoincrement())
+  name            String
+  subject         String
+  bodyHtml        String?
+  bodyText        String?
+  fromName        String?
+  fromEmail       String?
+  replyTo         String?
+  mailboxId       Int?
+  status          String    @default("draft") // draft|scheduled|sending|paused|done
+  scheduledAt     DateTime?
+  throttlePerHour Int       @default(60)
+  total           Int       @default(0)
+  sent            Int       @default(0)
+  failed          Int       @default(0)
+  replied         Int       @default(0)
+  bounced         Int       @default(0)
+  createdAt       DateTime  @default(now())
+
+  mailbox    Mailbox?             @relation(fields: [mailboxId], references: [id], onDelete: Restrict)
+  recipients CampaignRecipient[]
+  attachments Attachment[]
+
+  @@index([status, scheduledAt])
+}
+
+model CampaignRecipient {
+  campaignId     Int
+  customerId     Int
+  status         String    @default("pending") // pending|sending|sent|bounced|failed|skipped
+  attempts       Int       @default(0)
+  lockedAt       DateTime? // 认领时间，用于超时回收
+  stageAtEnqueue Int? // 入队时的客户状态快照，发送前断言
+  messageId      String?
+  smtpStartedAt  DateTime? // 已开始调 SMTP 的时间：为空说明还没碰 SMTP，可安全重排
+  sentAt         DateTime?
+  error          String?
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@id([campaignId, customerId])
+  @@index([status, lockedAt])
+  @@index([customerId])
+}
+
+model Message {
+  id         Int       @id @default(autoincrement())
+  customerId Int? // 可空：转发/陌生地址来信进"未归属"
+  threadId   Int?
+  campaignId Int?
+  mailboxId  Int?
+  imapUid    BigInt? // 与 mailboxId 组成双去重
+  direction  String // in | out
+  subject    String?
+  bodyText   String?
+  bodyHtml   String?
+  fromAddr   String
+  toAddr     String
+  messageId  String    @unique
+  inReplyTo  String?
+  refs       String?
+  isAi       Boolean   @default(false)
+  status     String    @default("sent") // sent | draft | discarded
+  aiResult   Json?
+  rawPath    String? // 原始 .eml 相对路径（uploads/raw/...），解析失败时可回看
+  createdAt  DateTime  @default(now())
+
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  thread   Thread?   @relation(fields: [threadId], references: [id], onDelete: SetNull)
+  mailbox  Mailbox?  @relation(fields: [mailboxId], references: [id], onDelete: SetNull)
+  attachments Attachment[]
+
+  @@unique([mailboxId, imapUid])
+  @@index([customerId, createdAt])
+  @@index([threadId, createdAt])
+  @@index([direction])
+}
+
+model KbEntry {
+  id        Int      @id @default(autoincrement())
+  intent    String
+  keywords  String[] @default([])
+  question  String?
+  answer    String
+  lang      String   @default("en")
+  priority  Int      @default(0)
+  enabled   Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+model StageHistory {
+  id         Int      @id @default(autoincrement())
+  customerId Int
+  threadId   Int?
+  fromStage  Int
+  toStage    Int
+  reason     String?
+  actor      String? // system:ai | system:sweeper | system:send | user
+  createdAt  DateTime @default(now())
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, createdAt])
+  @@index([threadId, createdAt])
+}
+
+model Suppression {
+  email           String   @id
+  reason          String // unsubscribe | hard_bounce | complaint | manual
+  source          String? // imap_dsn | postal_webhook | manual
+  sourceMessageId String?
+  createdAt       DateTime @default(now())
+}
+
+model Mailbox {
+  id              Int       @id @default(autoincrement())
+  email           String    @unique
+  displayName     String?
+  smtpHost        String
+  smtpPort        Int       @default(587)
+  smtpUser        String
+  smtpPass        String // AES-GCM
+  smtpSecure      Boolean   @default(false)
+  imapHost        String?
+  imapPort        Int       @default(993)
+  imapUser        String?
+  imapPass        String? // AES-GCM
+  dailyLimit      Int       @default(20) // 由 warmupStartedAt 推算，不手改
+  warmupStartedAt DateTime?
+  sentToday       Int       @default(0)
+  lastReset       DateTime?
+  uidValidity     BigInt?
+  lastUid         BigInt?
+  enabled         Boolean   @default(true)
+
+  campaigns Campaign[]
+  messages  Message[]
+}
+
+model Setting {
+  key   String @id
+  value Json
+}
+
+/// 陌生来信：没发过信给我们、也不是客户的人发来的邮件（垃圾广告、朋友介绍）
+/// 先在收信箱里放着，人工决定「转为客户」还是「忽略」，不会污染客户列表
+model InboxMail {
+  id         Int      @id @default(autoincrement())
+  fromAddr   String
+  fromName   String?
+  subject    String?
+  bodyText   String?
+  messageId  String   @unique
+  receivedAt DateTime
+  status     String   @default("new") // new | converted | ignored
+  customerId Int?
+  createdAt  DateTime @default(now())
+
+  @@index([status, receivedAt])
+}
+
+model Attachment {
+  id         Int      @id @default(autoincrement())
+  campaignId Int?
+  messageId  Int?
+  filename   String
+  mime       String
+  size       Int
+  sha256     String
+  storageKey String
+  cid        String? // 内嵌图片的 Content-ID（邮件里用 cid: 引用） // uploads 下的相对路径，不对外暴露
+  createdAt  DateTime @default(now())
+
+  campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  message  Message?  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId])
+  @@index([messageId])
+}
