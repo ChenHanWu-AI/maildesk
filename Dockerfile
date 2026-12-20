@@ -6,7 +6,8 @@ WORKDIR /app
 RUN mkdir -p /data && chown node:node /app /data
 USER node
 COPY --chown=node:node package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN pnpm install --ignore-scripts --frozen-lockfile
+RUN --mount=type=cache,id=maildesk-pnpm,target=/home/node/.local/share/pnpm/store,uid=1000,gid=1000 \
+    pnpm install --ignore-scripts --frozen-lockfile --fetch-timeout=300000
 COPY --chown=node:node . .
 RUN DATABASE_URL=postgresql://build@localhost/build pnpm db:generate && DATABASE_URL=postgresql://build@localhost/build pnpm build
 ENV NODE_ENV=production DATA_DIR=/data

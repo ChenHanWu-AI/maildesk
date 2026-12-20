@@ -22,7 +22,7 @@ export default function Sidebar() {
       <div className="brand">
         Mail<span>Desk</span>
       </div>
-      <div className="brand-sub">外贸客户邮件系统 · M1</div>
+      <div className="brand-sub">外贸邮件工作台 · Community</div>
       <nav className="nav">
         {items.map((it) => {
           const active =

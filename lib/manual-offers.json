@@ -19,6 +19,26 @@
     "subject": "Spørsmål til {{company}}",
     "html": "<div lang=\"nb\" style=\"max-width:580px;margin:auto;color:#183149;font:16px/1.65 Arial,sans-serif;padding:20px;border-top:4px solid #107563\"><p>Hei,</p><p>Hvem behandler leverandørhenvendelser hos {{company}}?</p><p>{{signature}}</p><small>Reply “unsubscribe” to stop future emails.</small></div>"
   },
+  "quote": {
+    "name": "深海蓝 · 询价确认",
+    "subject": "Preparing a quote for {{company}}",
+    "html": "<div lang=\"en\" style=\"max-width:580px;margin:0 auto;background-color:#ffffff;border:1px solid #e0e5e9;border-radius:14px;overflow:hidden;font:15px/1.65 Arial,sans-serif;color:#26374a;text-align:left;overflow-wrap:anywhere\"><div style=\"padding:25px 26px 26px;background-color:#102941;color:#ffffff\"><div style=\"font:bold 11px/1.5 Arial,sans-serif;letter-spacing:2px;color:#a3e8dd\">QUOTATION</div><div style=\"font:bold 26px/1.25 Arial,sans-serif;margin:12px 0 0\">A quote that fits your order</div></div><div style=\"padding:24px 26px\"><p style=\"margin:0 0 12px\">Hello {{name}},</p><p style=\"margin:0 0 19px\">To make the figures useful for {{company}}, could you share the specification, quantity and delivery destination you have in mind?</p><div style=\"padding:15px 18px;background-color:#edf6f6;border-left:3px solid #007569\"><strong style=\"color:#007569\">A quick reply is enough</strong><p style=\"margin:5px 0 0\">A part number, an approximate quantity and a city will do. I can then check availability and prepare a breakdown.</p></div><p style=\"margin:22px 0 0\">{{signature}}</p></div></div>"
+  },
+  "sample": {
+    "name": "陶瓷白 · 样品评估",
+    "subject": "Sample evaluation at {{company}}",
+    "html": "<div lang=\"en\" style=\"max-width:580px;margin:0 auto;background-color:#ffffff;border:1px solid #e0e5e9;border-radius:14px;overflow:hidden;font:15px/1.65 Arial,sans-serif;color:#26374a;text-align:left;overflow-wrap:anywhere\"><div style=\"padding:25px 26px 26px;background-color:#f8eee4;color:#412f26\"><div style=\"font:bold 11px/1.5 Arial,sans-serif;letter-spacing:2px;color:#994f35\">SAMPLE REVIEW</div><div style=\"font:normal 30px/1.2 Georgia,serif;margin:12px 0 0\">What would you like to test?</div></div><div style=\"padding:24px 26px\"><p style=\"margin:0 0 12px\">Hello {{name}},</p><p style=\"margin:0 0 19px\">Before we discuss a sample for {{company}}, I’d like to understand how your team will evaluate it.</p><div style=\"padding:15px 18px;background-color:#fcf7f0;border-left:3px solid #914829\"><strong style=\"color:#914829\">Your test setup</strong><p style=\"margin:5px 0 0\">Which model will you use, and what result matters most? I can check the specification and sample terms against your requirements.</p></div><p style=\"margin:22px 0 0\">{{signature}}</p></div></div>"
+  },
+  "followup": {
+    "name": "松石绿 · 进度跟进",
+    "subject": "Next steps for {{company}}",
+    "html": "<div lang=\"en\" style=\"max-width:580px;margin:0 auto;background-color:#ffffff;border:1px solid #e0e5e9;border-radius:14px;overflow:hidden;font:15px/1.65 Arial,sans-serif;color:#26374a;text-align:left;overflow-wrap:anywhere\"><div style=\"padding:25px 26px 26px;background-color:#064f48;color:#ffffff\"><div style=\"font:bold 11px/1.5 Arial,sans-serif;letter-spacing:2px;color:#b6f0d1\">PROJECT UPDATE</div><div style=\"font:bold 26px/1.25 Arial,sans-serif;margin:12px 0 0\">Where do things stand?</div></div><div style=\"padding:24px 26px\"><p style=\"margin:0 0 12px\">Hello {{name}},</p><p style=\"margin:0 0 19px\">I’m checking in to see whether the project at {{company}} is still under review. I’d be happy to clarify a detail or update the scope.</p><div style=\"padding:15px 18px;background-color:#edf8f2;border-left:3px solid #00695c\"><strong style=\"color:#00695c\">What would be useful now?</strong><p style=\"margin:5px 0 0\">A revised quote, a technical detail or a reminder at a later date? If the project is on hold, a short note is enough.</p></div><p style=\"margin:22px 0 0\">{{signature}}</p></div></div>"
+  },
+  "meeting": {
+    "name": "暮光紫 · 会议邀约",
+    "subject": "A short call with {{company}}?",
+    "html": "<div lang=\"en\" style=\"max-width:580px;margin:0 auto;background-color:#ffffff;border:1px solid #e0e5e9;border-radius:14px;overflow:hidden;font:15px/1.65 Arial,sans-serif;color:#26374a;text-align:left;overflow-wrap:anywhere\"><div style=\"padding:25px 26px 26px;background-color:#322751;color:#ffffff\"><div style=\"font:bold 11px/1.5 Arial,sans-serif;letter-spacing:2px;color:#dfccff\">MEETING REQUEST</div><div style=\"font:bold 26px/1.25 Arial,sans-serif;margin:12px 0 0\">Could we talk for 15 minutes?</div></div><div style=\"padding:24px 26px\"><p style=\"margin:0 0 12px\">Hello {{name}},</p><p style=\"margin:0 0 19px\">I’d like to hear what {{company}} is looking for and see whether we can help. We could cover the specifications, timing and any open questions.</p><div style=\"padding:15px 18px;background-color:#f5f2ff;border-left:3px solid #67459a\"><strong style=\"color:#67459a\">Choose a time</strong><p style=\"margin:5px 0 0\">Would you send a day, a local time and your time zone? If email is easier, we can continue here.</p></div><p style=\"margin:22px 0 0\">{{signature}}</p></div></div>"
+  },
   "blank": {
     "name": "空白模板",
     "subject": "",

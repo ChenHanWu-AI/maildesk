@@ -16,9 +16,22 @@ for(const [i,name] of paths.entries()){
  const [id,type,length]=blobs.toString('ascii',offset,end).split(' ');
  if(id!==ids[i] || type!=='blob' || !/^100(644|755) /.test(entries[i]))throw Error('Unexpected file: '+name);
  offset=end+1;
- const text=blobs.toString('utf8',offset,offset+Number(length));
+ const data=blobs.subarray(offset,offset+Number(length));
  offset+=Number(length)+1;
+ if(/^docs\/(cover|templates|inbox|campaigns)\.png$/.test(name)){
+   if(data.length>2_000_000 || !data.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex')))errors.push(name);
+   let pos=8;
+   while(pos+12<=data.length){
+     const type=data.toString('ascii',pos+4,pos+8);
+     if(!['IHDR','IDAT','IEND','sRGB','gAMA','pHYs','cHRM','sBIT'].includes(type))errors.push(name);
+     pos+=12+data.readUInt32BE(pos);
+     if(type==='IEND')break;
+   }
+   if(pos!==data.length || data.toString('ascii',pos-8,pos-4)!=='IEND')errors.push(name);
+   continue;
+ }
+ const text=data.toString('utf8');
  if(blocked.test(name)||text.includes('\0')||privateData.test(text))errors.push(name);
 }
 if(errors.length)throw Error('Review staged content: '+errors.join(', '));
-console.log('Checked '+paths.length+' staged text files. Manual review still required.');
+console.log('Checked '+paths.length+' staged files. Manually review all screenshots and content before publishing.');

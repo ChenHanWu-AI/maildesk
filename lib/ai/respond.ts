@@ -212,7 +212,7 @@ export async function respondToThread(threadId: number): Promise<RespondResult> 
       subject,
       bodyText: text,
       bodyHtml: textToHtml(text),
-      fromAddr: process.env.SMTP_FROM_EMAIL ?? "",
+      fromAddr: getSmtpSettings()?.fromEmail ?? "",
       toAddr: thread.customer.email,
       messageId,
       inReplyTo: inbound.messageId,

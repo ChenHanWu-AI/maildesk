@@ -25,6 +25,12 @@ const STAGE_OPTIONS = [
 ];
 
 type TemplateId = keyof typeof offers;
+const featured = [
+  ["quote","询价确认","#102941","#a3e8dd"],
+  ["sample","样品评估","#f8eee4","#914829"],
+  ["followup","进度跟进","#064f48","#b6f0d1"],
+  ["meeting","会议邀约","#322751","#dfccff"],
+] as const;
 const DEFAULT_BODY = offers.en.html;
 
 function renderHtml(html: string, vars: Record<string, string>) {
@@ -47,7 +53,8 @@ export default function CampaignsPage() {
   const [countries, setCountries] = useState<string[]>([]);
   const editorRef = useRef<HTMLDivElement | null>(null);
   const [bodyHtml, setBodyHtml] = useState("");
-  const [signature, setSignature] = useState("Best regards,");
+  const [signature, setSignature] = useState("");
+  const [canSend, setCanSend] = useState(false);
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [loading, setLoading] = useState(false);
@@ -108,7 +115,7 @@ export default function CampaignsPage() {
   }, [candidates]);
 
   const firstSelected = useMemo(
-    () => candidates.find((c) => selected.has(c.id)) ?? candidates[0],
+    () => candidates.find((c) => selected.has(c.id)),
     [candidates, selected],
   );
 
@@ -124,12 +131,12 @@ export default function CampaignsPage() {
         signature,
 
       }
-    : {};
+    : {name:"Alex",first_name:"Alex",email:"alex@example.org",company:"Northwind Studio",country:"Canada",signature:signature || "Robin Lee",salutation:"",title:""};
 
   useEffect(() => {
     fetch("/api/settings/signature")
       .then((r) => r.json())
-      .then((j) => { if (j.signature) setSignature(j.signature); })
+      .then((j) => { setSignature(j.signature ?? ""); setCanSend(j.canSend === true); })
       .catch(() => {});
   }, []);
 
@@ -462,6 +469,16 @@ export default function CampaignsPage() {
           <h2>2. 写内容</h2>
           <div className="field" style={{background:"#eff5ff",padding:12,borderRadius:10}}>
             <label htmlFor="manual-template">邮件模板</label>
+            <div role="group" aria-label="精选英文模板" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(92px,1fr))",gap:8,margin:"6px 0 12px"}}>
+              {featured.map(([id,label,bg,fg])=>(
+                <button type="button" key={id} disabled={!ready||busy||uploading} aria-pressed={templateId===id}
+                  onClick={()=>applyTemplate(id)} style={{border:templateId===id?"2px solid #2459c4":"2px solid transparent",borderRadius:10,background:"#fff",padding:4,cursor:"pointer",color:"#183149",fontSize:12}}>
+                  <span aria-hidden="true" style={{display:"block",padding:"10px 9px",background:bg,borderRadius:6,marginBottom:5}}>
+                    {[32,74,53].map((width,i)=><span key={i} style={{display:"block",width:width+"%",height:i===1?5:3,marginTop:i?5:0,borderRadius:2,background:i===0?fg:id==="sample"?"#654538":"#fff",opacity:i===2?.55:1}}/>)}
+                  </span>{label}
+                </button>
+              ))}
+            </div>
             <div style={{display:"flex",gap:8}}>
               <select id="manual-template" className="conv-input" style={{flex:1,minWidth:0}} disabled={!ready||busy||uploading}
                 value={templateId} onChange={e=>applyTemplate(e.target.value as TemplateId)}>
@@ -564,9 +581,10 @@ export default function CampaignsPage() {
           {error ? <p className="err">{error}</p> : null}
 
           <div className="row" style={{ marginTop: 14 }}>
-            <button className="btn" onClick={() => void send()} disabled={busy || selected.size === 0 || !htmlToText(bodyHtml).trim()}>
+            <button className="btn" onClick={() => void send()} disabled={!canSend || busy || selected.size === 0 || !htmlToText(bodyHtml).trim()}>
               {busy ? "发送中…" : `发送给 ${selected.size} 人`}
             </button>
+            {!canSend && <small className="muted">仅预览。请在配置向导中检查发信设置和发送开关。</small>}
             {progress ? (
               <span className="muted" style={{ fontSize: 12 }}>
                 {progress.status === "done" ? "已完成" : "进行中"} · 成功 {progress.counts.sent ?? 0} / 共{" "}

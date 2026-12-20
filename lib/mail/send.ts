@@ -36,11 +36,8 @@ export function smtpFromEnv(): SmtpConfig {
   };
 }
 
-let cached: Transporter | null = null;
-
 export function getTransport(cfg = smtpFromEnv()): Transporter {
-  if (cached) return cached;
-  cached = nodemailer.createTransport({
+  return nodemailer.createTransport({
     host: cfg.host,
     port: cfg.port,
     secure: cfg.secure,
@@ -51,7 +48,6 @@ export function getTransport(cfg = smtpFromEnv()): Transporter {
     greetingTimeout: 10_000,
     socketTimeout: 30_000,
   });
-  return cached;
 }
 
 export interface OutgoingMail {

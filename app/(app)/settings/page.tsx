@@ -68,7 +68,7 @@ export default async function SettingsPage() {
   ];
 
   const rows: Array<[string, boolean, string]> = [
-    ["发信 SMTP", smtp, "配置后 M1-b 群发可用"],
+    ["发信 SMTP", smtp, "实际发送还需启用发信开关"],
     ["收信 IMAP", imap, "配置后 M2 自动收信"],
     ["AI 判定", ai, "配置后 M3 自动回复"],
     ["退订方式", unsub.enabled, unsub.enabled ? "客户回复退订关键词会自动拉黑并关闭客户" : "自动处理已关闭（退订只会当普通来信）"],

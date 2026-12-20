@@ -1,6 +1,6 @@
 {
   "name": "maildesk-community",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "private": true,
   "scripts": {
     "dev": "next dev -H 127.0.0.1",
@@ -20,8 +20,8 @@
     "nodemailer": "^10.6.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "xlsx": "^0.18.5",
-    "zod": "^3.24.1"
+    "xlsx": "npm:@e965/xlsx@0.20.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/mailparser": "^3.9.0",

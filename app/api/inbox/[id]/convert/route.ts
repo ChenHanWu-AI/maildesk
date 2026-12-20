@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { getSmtpSettings } from "@/lib/app-config";
 import { STAGE } from "@/lib/stage";
 
 
@@ -58,7 +59,7 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
         subject,
         bodyText: mail.bodyText,
         fromAddr: mail.fromAddr,
-        toAddr: process.env.SMTP_FROM_EMAIL ?? "",
+        toAddr: getSmtpSettings()?.fromEmail ?? "",
         messageId: mail.messageId,
         createdAt: mail.receivedAt,
       },

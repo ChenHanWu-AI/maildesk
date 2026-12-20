@@ -1,4 +1,5 @@
 import { recordBounce } from "./mail/record-bounce.ts";
+import { getSmtpSettings } from "./app-config.ts";
 import { prisma } from "./db.ts";
 import { transitThread, recordInboundThread } from "./transit.ts";
 import { applyUnsubscribe } from "./unsubscribe.ts";
@@ -104,7 +105,8 @@ async function attachToMessage(messageId: number, list?: InboundAttachment[]) {
  */
 export async function ingestInbound(input: InboundInput): Promise<IngestResult> {
   const from = input.fromEmail.toLowerCase().trim();
-  const self = (process.env.SMTP_FROM_EMAIL ?? "").toLowerCase();
+  const ownAddress = getSmtpSettings()?.fromEmail ?? process.env.SMTP_FROM_EMAIL ?? "";
+  const self = ownAddress.trim().toLowerCase();
   if (!from || from === self) return { kind: "ignored", note: "自己发的" };
 
   // 去掉夹带的原文引述，只保留客户这次写的内容
@@ -130,9 +132,7 @@ export async function ingestInbound(input: InboundInput): Promise<IngestResult> 
 
   // 1) 退信：只认真正由邮件系统发出的 DSN。
   //    客户把退信转发/内联给我们时，From 是客户自己——这种不能当退信，否则会误拉黑客户
-  const fromIsBounceSender =
-    /postmaster|mailer-daemon|mail-daemon/i.test(from) ||
-    from === (process.env.SMTP_FROM_EMAIL ?? "").toLowerCase();
+  const fromIsBounceSender = /postmaster|mailer-daemon|mail-daemon/i.test(from);
   const bounce = input.bounce && fromIsBounceSender ? input.bounce : undefined;
 
   if (bounce) return recordBounce(input);
@@ -175,7 +175,7 @@ export async function ingestInbound(input: InboundInput): Promise<IngestResult> 
               subject: input.subject,
               bodyText: text,
               fromAddr: from,
-              toAddr: process.env.SMTP_FROM_EMAIL ?? "",
+              toAddr: ownAddress,
               messageId: input.messageId,
               createdAt: input.date,
             },
@@ -302,7 +302,7 @@ export async function ingestInbound(input: InboundInput): Promise<IngestResult> 
       bodyText: text,
       bodyHtml: input.html,
       fromAddr: from,
-      toAddr: process.env.SMTP_FROM_EMAIL ?? "",
+      toAddr: ownAddress,
       messageId: input.messageId,
       inReplyTo: input.inReplyTo,
       refs: input.references,

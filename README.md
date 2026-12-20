@@ -1,12 +1,62 @@
-# MailDesk Community
+<div align="center">
 
-[English](README.en.md) · MIT · 0.1.0-beta.1 · 单人自托管
+# MailDesk ✉️
 
-MailDesk 把联系人、会话、批次投递和退订集中在本地管理。适合希望自己持有客户资料、自己配置邮箱的小型外贸团队中的单个操作员。界面主要为中文。管理台没有登录系统，只供受信任的个人电脑使用。
+**外贸邮件工作台 · A self-hosted inbox for independent exporters**
 
-## 首次启动
+![Node.js](https://img.shields.io/badge/Node.js-24-096e5c) ![Next.js](https://img.shields.io/badge/Next.js-15-142a42) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-3067ae) ![MIT](https://img.shields.io/badge/License-MIT-67509a)
 
-准备 Node.js 24、Docker 和 Compose v2，在项目根目录执行以下命令。初始化只在没有 .env 时生成随机数据库密码和退订密钥。
+[English](README.en.md) · [试用模板](#先试一封邮件) · [AI 本地启动](#让-ai-启动你的-fork) · [定制指南](docs/fork.md) · [部署](docs/deploy.md)
+
+<a href="https://github.com/ChenHanWu-AI/maildesk/fork"><img src="docs/fork.svg" width="200" alt="Fork MailDesk on GitHub"></a>
+
+</div>
+
+![MailDesk Community · Your contacts, inbox and next reply](docs/cover.png)
+
+一个人跟进几十家客户，最容易漏掉的是上封邮件答应的事。MailDesk 把**客户资料、往来邮件、待办和草稿**放在同一个会话里。你可以从询价开始，跟进样品，记下下一次联系时间，再决定哪封信需要亲自回复。
+
+## 先试一封邮件
+
+**[Fork 一份](https://github.com/ChenHanWu-AI/maildesk/fork)**，把自己的仓库克隆到本机。进入项目目录，用 Node.js 24 运行一条命令。
+
+```sh
+node scripts/preview.mjs
+```
+
+打开终端显示的 `dist/maildesk-preview.html`。试着把 Alex 换成客户称呼，选择「样品评估」，再切换到手机宽度。**预览不需要安装依赖、连接邮箱或填写 AI 密钥。** 页面不会保存输入或发送邮件。
+
+![询价确认、样品评估、进度跟进和会议邀约四款英文模板](docs/templates.png)
+
+另有英、德、荷、挪四种基础模板。想换成自己的产品和品牌色？打开 [模板文件](lib/manual-offers.json)，按 [第一份定制指南](docs/fork.md) 修改，再运行一次预览命令。
+
+## 让 AI 启动你的 Fork
+
+把下面这段话交给能操作本机终端的 AI 助手。已经克隆过的项目可以直接在项目目录中开始。
+
+```text
+请在本机运行我的 MailDesk Fork。先读 README.md 和 SECURITY.md。
+如果还没有本地副本，请向我索取 Fork 地址，克隆到新目录。保留现有改动。
+先检查 Node.js 24，执行 node scripts/preview.mjs，打开生成的离线预览。
+如果 Docker Compose v2 可用且没有同名实例或端口冲突，
+执行 node scripts/init.mjs、docker compose build migrate 和 docker compose up -d。
+检查 docker compose ps 及 http://127.0.0.1:3210/api/health，打开 /campaigns。
+保持实际发送和自动回复关闭。不要连接真实邮箱、上传资料、覆盖 .env 或删除卷。
+```
+
+## 看看完整工作台
+
+**从一封询价回到整段对话。** 通过姓名、邮箱或公司找到联系人，查看上一次沟通和内部备注。收到需要确认的报价、交期问题时，可转交人工处理。
+
+![会话界面，虚构的样品评估对话与内部备注](docs/inbox.png)
+
+**选人、套用模板、核对预览。** 支持 Excel 和 CSV 导入、重复检查、退信记录和退订名单。内置模板可以编辑，也可以从空白邮件开始。截图使用虚构联系人。
+
+![群发页，已选择一位虚构联系人和询价模板](docs/campaigns.png)
+
+## 手动部署
+
+准备 Node.js 24、Docker 和 Compose v2，在项目根目录执行以下命令。
 
 ```sh
 node scripts/init.mjs
@@ -15,24 +65,10 @@ docker compose up -d
 docker compose ps
 ```
 
-打开 [本机配置向导](http://127.0.0.1:3210/setup)，先用虚构联系人检查模板和预览。服务名 migrate 代表一次性数据库迁移任务，成功后正常退出。查看服务状态可用 `docker compose logs --tail 60 web worker migrate`。停止时执行 `docker compose down`，保留数据卷。
+打开 [配置向导](http://127.0.0.1:3210/setup)。先看 [部署与备份](docs/deploy.md) 和 [数据边界](SECURITY.md)。默认使用 PostgreSQL 和本地文件卷，实际发信与自动回复默认关闭。AI 辅助起草为可选功能，启用后相关资料可能传给所选服务商。
 
-## 收发与自动化
+> **单人本机 Beta 版。** 管理台没有登录认证，请勿开放到公网。只向明确要求或同意接收信息的人发送邮件。切勿把真实客户、邮件、附件或密钥提交到 Fork。
 
-1. 配置自己的 SMTP、IMAP 和签名。证书需有效。修改邮箱配置后执行 `docker compose restart worker`。首次连接会扫描收件箱历史邮件，请先用独立测试邮箱验证。垃圾箱不自动同步。
-2. 原始设置关闭实际发信。先确认邮箱接收退订邮件正常，审核模板、授权收件人、发件主体和联系方式，再在 .env 设置 `MAIL_SEND_ENABLED=true`。重新执行 `docker compose up -d`，先给自己发一封。示例配置中队列每日上限为 20，间隔至少 5 秒。
-3. 自动回复默认关闭。使用 AI 功能需要兼容 OpenAI Chat Completions 的服务。默认接口是 DeepSeek，可在设置中修改。设置前先看 [数据边界](SECURITY.md)。用 OFFER_CONTEXT 简短描述自家业务，勿写密钥和客户隐私。初次建议选草稿模式。AI_AUTO_REPLY 控制收到邮件后的自动处理，开启后请同时核对设置页的草稿或自动发送模式。
-4. 通讯录支持 Excel/CSV 导入、客户画像及英文定制草稿。群发页包含英、德、荷、挪四个通用模板和空白模板。批次记录可查退信，明确无效的地址进入停发名单，其他失败转人工。多收件人退信仍需人工核对。
-5. 只联系明确要求或同意接收相关信息的收件人。发送成功表示邮件服务器接受，不代表进入收件箱。
+## 参与项目
 
-## 可选 HTTPS 退订
-
-默认使用邮件退订。若需要 HTTPS 一键退订，准备独立域名及 TLS 反向代理，在 .env 将 UNSUBSCRIBE_BASE_URL 设置为你控制的 HTTPS 源地址，不要附加路径。执行 `docker compose --profile unsubscribe up -d`。仅将该域名的 /unsubscribe/ 路径代理到本机 3212 端口，保留原始路径和 POST。不要代理管理端口 3210。关闭代理访问日志中的完整 URL，避免记录退订令牌。GET 仅显示确认按钮，POST 执行退订。更换密钥会使以前的链接失效。
-
-## 数据与维护
-
-- pg 卷保存 PostgreSQL，files 卷保存附件、原始邮件、配置密文和解密密钥。请将 .env 和两份卷的备份加密保管，并定期在隔离机器验证恢复。不要使用 `docker compose down -v` 清理生产实例。
-- 更新前备份，重新构建 migrate 镜像，再启动服务。数据库启动或迁移失败时先看日志，不要删除卷。不要共用数据库目录或同时启动多个 worker。
-- [本地开发与测试](CONTRIBUTING.md) · [安全和隐私](SECURITY.md) · [许可](LICENSE) · [第三方说明](THIRD_PARTY.md)
-
-本仓库不附带邮箱账号、商业产品目录、历史客户名单或业务数据。
+欢迎分享使用虚构数据制作的模板、翻译和复现步骤。[Fork 并改出你的第一封信](https://github.com/ChenHanWu-AI/maildesk/fork) · [贡献指南](CONTRIBUTING.md) · [安全报告](SECURITY.md) · [MIT](LICENSE) · [第三方许可](THIRD_PARTY.md)

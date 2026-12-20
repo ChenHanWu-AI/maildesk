@@ -12,11 +12,13 @@ jobs:
         with:
           node-version: 24
       - run: node scripts/check-release.mjs
+      - run: node scripts/preview.mjs
       - run: node scripts/init.mjs
       - run: docker compose --profile unsubscribe config --quiet
       - run: docker compose build migrate
       - run: docker compose up -d --wait --wait-timeout 180
-      - run: docker compose exec -T web node -e "fetch('http://127.0.0.1:3000/api/health').then(async r=>{if(!r.ok || !(await r.json()).ok) process.exit(1)})"
+      - run: node scripts/check-stack.mjs
+      - run: docker compose exec -T worker node -e "if(process.env.MAIL_SEND_ENABLED!=='false'||process.env.AI_AUTO_REPLY!=='false')process.exit(1)"
       - run: |
           npm install --global pnpm@11.25.0
           pnpm install --ignore-scripts --frozen-lockfile

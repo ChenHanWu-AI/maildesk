@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import { getSmtpSettings } from "@/lib/app-config";
 import { sendMail, textToHtml } from "@/lib/mail/send";
 import { transitThread, recomputeCustomerStage } from "@/lib/transit";
 import { STAGE } from "@/lib/stage";
@@ -139,7 +140,7 @@ export async function POST(req: Request) {
           subject: replySubject,
           bodyText: text,
           bodyHtml: textToHtml(text),
-          fromAddr: process.env.SMTP_FROM_EMAIL ?? "",
+          fromAddr: getSmtpSettings()?.fromEmail ?? "",
           toAddr: customer.email,
           messageId,
           inReplyTo: baseId,
